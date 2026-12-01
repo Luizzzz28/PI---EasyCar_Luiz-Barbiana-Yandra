@@ -65,7 +65,7 @@ class DashboardIntegrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Toyota Corolla')
         self.assertNotContains(response, 'ABC1D23')
-        self.assertEqual(len(response.context['carros']), 20)
+        self.assertEqual(len(response.context['carros']), 30)
         carro_tela = next(item for item in response.context['carros'] if item.id == carro.pk)
         self.assertEqual(carro_tela.diaria, Decimal('250.00'))
         self.assertEqual(carro_tela.diaria_label, 'Diária cadastrada')
@@ -76,21 +76,21 @@ class DashboardIntegrationTests(TestCase):
         )
         self.assertTrue(carro_tela.alugavel)
         self.assertEqual(response.context['veiculos_reais'], 1)
-        self.assertEqual(response.context['unidades_demo'], 19)
+        self.assertEqual(response.context['unidades_demo'], 29)
 
         dashboard = self.client.get('/')
         self.assertEqual(dashboard.status_code, 200)
         self.assertContains(dashboard, 'Enterprise Aluguel de carros')
         self.assertContains(dashboard, 'Toyota Corolla')
         self.assertEqual(dashboard.context['carros_count'], 1)
-        self.assertEqual(dashboard.context['carros_demo_count'], 19)
+        self.assertEqual(dashboard.context['carros_demo_count'], 29)
         self.assertEqual(Carro.objects.get(pk=carro.pk).diaria, Decimal('250.00'))
 
     def test_catalog_shows_demo_units_with_rent_action_and_photo_credits(self):
         response = self.client.get('/carros/')
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.context['carros']), 20)
+        self.assertEqual(len(response.context['carros']), 30)
         self.assertContains(response, 'Toyota Corolla')
         self.assertContains(response, 'R$ 249,00')
         self.assertContains(response, 'Diária de demonstração')
@@ -166,7 +166,7 @@ class DashboardIntegrationTests(TestCase):
 
         response = self.client.get('/carros/')
 
-        self.assertEqual(len(response.context['carros']), 21)
+        self.assertEqual(len(response.context['carros']), 31)
         carro_tela = next(item for item in response.context['carros'] if item.id == carro.pk)
         self.assertEqual(carro_tela.diaria, Decimal('350.00'))
         self.assertEqual(carro_tela.status, 'Disponível')
@@ -176,7 +176,7 @@ class DashboardIntegrationTests(TestCase):
         response = self.client.get('/taxas-atraso/')
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.context['carros']), 20)
+        self.assertEqual(len(response.context['carros']), 30)
         self.assertContains(response, 'Toyota Corolla')
         self.assertContains(response, 'R$ 24,90')
         self.assertContains(response, 'R$ 273,90')
