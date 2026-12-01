@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -11,9 +12,12 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.shortcuts import redirect, render
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
+from PIL import Image
 
 from dashboard_locadora.core.catalogo import CARROS_DISPONIVEIS, PERCENTUAL
 from . import services
@@ -34,6 +38,14 @@ User = get_user_model()
 
 def _somente_digitos(valor):
     return re.sub(r'\D', '', valor or '')
+
+
+def _normalizar_busca(valor):
+    return ''.join(
+        caractere
+        for caractere in unicodedata.normalize('NFD', valor.casefold())
+        if unicodedata.category(caractere) != 'Mn'
+    )
 
 
 def _carro_para_tela(carro, dados_catalogo=None):
@@ -68,6 +80,7 @@ def _carro_para_tela(carro, dados_catalogo=None):
         taxa_hora=diaria * PERCENTUAL_MULTA if diaria is not None else None,
         multa_dia=diaria * (1 + PERCENTUAL_MULTA) if diaria is not None else None,
         imagem=dados_catalogo['imagem'] if dados_catalogo else 'core/img/car-photo-fleet.jpg',
+        foto_url=reverse('foto-carro', args=[carro.pk]) if carro and carro.foto else '',
         credito=SimpleNamespace(
             description_url=credito_catalogo['description_url'] if credito_catalogo else '',
             autor=(
@@ -157,14 +170,16 @@ class CarroCadastroForm(forms.ModelForm):
 
     class Meta:
         model = Carro
-        fields = ['modelo', 'placa', 'chassi', 'ano', 'diaria']
+        fields = ['modelo', 'placa', 'chassi', 'ano', 'foto', 'diaria']
         widgets = {
             'diaria': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+            'foto': forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['chassi'].required = True
+        self.fields['foto'].help_text = 'JPEG, PNG ou WEBP; máximo de 5 MB.'
 
     def clean_placa(self):
         placa = re.sub(r'[\s-]', '', self.cleaned_data['placa']).upper()
@@ -181,6 +196,16 @@ class CarroCadastroForm(forms.ModelForm):
         if Carro.objects.filter(chassi=chassi).exists():
             raise forms.ValidationError('Já existe um carro com este chassi.')
         return chassi
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto is None:
+            return foto
+        if foto.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('A foto deve ter no máximo 5 MB.')
+        if foto.image.format not in {'JPEG', 'PNG', 'WEBP'}:
+            raise forms.ValidationError('Envie uma imagem JPEG, PNG ou WEBP.')
+        return foto
 
 
 class AluguelCadastroForm(forms.Form):
@@ -201,6 +226,7 @@ class AluguelCadastroForm(forms.Form):
         max_digits=10,
         decimal_places=2,
         min_value=Decimal('0.01'),
+        required=False,
     )
 
     def __init__(self, *args, **kwargs):
@@ -217,9 +243,58 @@ class AluguelCadastroForm(forms.Form):
         dados = super().clean()
         inicio = dados.get('data_inicio')
         fim = dados.get('data_fim')
+        carro = dados.get('carro')
         if inicio and fim and fim < inicio:
             self.add_error('data_fim', 'A devolução prevista não pode ser anterior ao início.')
+        elif inicio and fim and carro and carro.diaria is not None:
+            diarias = max(1, (fim - inicio).days)
+            valor_calculado = carro.diaria * diarias
+            if valor_calculado > Decimal('99999999.99'):
+                self.add_error('valor', 'O valor total ultrapassa o limite permitido.')
+            else:
+                dados['valor'] = valor_calculado
+        elif dados.get('valor') is None:
+            self.add_error('valor', 'Informe o valor total para este veículo.')
         return dados
+
+
+class MultaAtrasoForm(forms.Form):
+    aluguel = forms.ModelChoiceField(
+        label='Aluguel atrasado',
+        queryset=Aluguel.objects.none(),
+        empty_label='Selecione um aluguel',
+    )
+    dias_atrasos = forms.IntegerField(label='Dias de atraso', min_value=1)
+    valor = forms.DecimalField(
+        label='Valor da multa',
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal('0.01'),
+    )
+    data_infracao = forms.DateField(
+        label='Data da infração',
+        initial=timezone.localdate,
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+    motivo = forms.CharField(
+        label='Motivo',
+        max_length=500,
+        initial='Atraso na devolução do veículo',
+        widget=forms.Textarea(attrs={'rows': 3}),
+    )
+
+    def __init__(self, perfil_cliente, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        alugueis_atrasados = Aluguel.objects.filter(
+            perfil_cliente=perfil_cliente,
+            status=Aluguel.Status.ATIVO,
+            data_fim__lt=timezone.localdate(),
+        ).select_related('carro')
+        self.fields['aluguel'].queryset = alugueis_atrasados
+        self.fields['aluguel'].label_from_instance = (
+            lambda aluguel: f'{aluguel.carro.modelo} — devolução prevista em '
+            f'{aluguel.data_fim.strftime("%d/%m/%Y")}'
+        )
 
 
 def _exigir_funcionario(request):
@@ -316,8 +391,14 @@ def dashboard(request):
 
 def carros_disponiveis(request):
     carros, veiculos_reais, unidades_demo = _carros_para_tela()
+    busca = request.GET.get('q', '').strip()
+    if busca:
+        termo = _normalizar_busca(busca)
+        carros = [carro for carro in carros if termo in _normalizar_busca(carro.nome)]
     return render(request, 'core/carros.html', {
         'carros': carros,
+        'busca': busca,
+        'quantidade_resultados': len(carros),
         'quantidade_modelos': len(CARROS_DISPONIVEIS),
         'veiculos_reais': veiculos_reais,
         'unidades_demo': unidades_demo,
@@ -325,10 +406,22 @@ def carros_disponiveis(request):
     })
 
 
+def foto_carro(request, carro_id):
+    carro = get_object_or_404(Carro, pk=carro_id)
+    if not carro.foto:
+        raise Http404('Este veículo não possui foto.')
+    with carro.foto.open('rb') as arquivo:
+        with Image.open(arquivo) as imagem:
+            content_type = Image.MIME.get(imagem.format)
+    if content_type not in {'image/jpeg', 'image/png', 'image/webp'}:
+        raise Http404('O formato da foto não é compatível.')
+    return FileResponse(carro.foto.open('rb'), content_type=content_type)
+
+
 @login_required(login_url='/api-auth/login/')
 def novo_carro(request):
     _exigir_funcionario(request)
-    form = CarroCadastroForm(request.POST or None)
+    form = CarroCadastroForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         carro = form.save(commit=False)
         carro.status = Carro.Status.DISPONIVEL
@@ -346,6 +439,14 @@ def novo_aluguel(request):
     if carro_id:
         initial['carro'] = carro_id
     form = AluguelCadastroForm(request.POST or None, initial=initial)
+    catalogo_por_modelo = {
+        slugify(item['nome']): item
+        for item in CARROS_DISPONIVEIS
+    }
+    carros_disponiveis = [
+        _carro_para_tela(carro, catalogo_por_modelo.get(slugify(carro.modelo)))
+        for carro in form.fields['carro'].queryset
+    ]
     if request.method == 'POST' and form.is_valid():
         try:
             aluguel = services.registrar_aluguel(form.cleaned_data, request.user)
@@ -356,12 +457,14 @@ def novo_aluguel(request):
             return redirect('dashboard')
     carro_selecionado = None
     if form['carro'].value():
-        carro_selecionado = Carro.objects.filter(pk=form['carro'].value()).first()
-        if carro_selecionado:
-            carro_selecionado = _carro_para_tela(carro_selecionado)
+        carro_selecionado = next(
+            (carro for carro in carros_disponiveis if str(carro.id) == str(form['carro'].value())),
+            None,
+        )
     return render(request, 'core/novo_aluguel.html', {
         'form': form,
         'carro_selecionado': carro_selecionado,
+        'carros_disponiveis': carros_disponiveis,
         'tem_clientes': PerfilCliente.objects.exists(),
     })
 
@@ -423,16 +526,59 @@ def clientes(request):
         if digitos:
             consulta |= Q(cnh__icontains=digitos)
         lista_clientes = lista_clientes.filter(consulta)
+    perfis_clientes = list(lista_clientes)
+    alugueis_atrasados = set(
+        Aluguel.objects.filter(
+            perfil_cliente__in=perfis_clientes,
+            status=Aluguel.Status.ATIVO,
+            data_fim__lt=timezone.localdate(),
+        ).values_list('perfil_cliente_id', flat=True)
+    )
     clientes_tela = [
         SimpleNamespace(
+            id=perfil.pk,
             nome=perfil.user.get_full_name() or perfil.user.username,
             telefone=perfil.telefone,
             criado_em=perfil.user.date_joined,
+            tem_aluguel_atrasado=perfil.pk in alugueis_atrasados,
         )
-        for perfil in lista_clientes
+        for perfil in perfis_clientes
     ]
     return render(request, 'core/clientes.html', {
         'form': form,
         'clientes': clientes_tela,
         'busca': busca,
+    })
+
+
+@login_required(login_url='/api-auth/login/')
+def multa_atraso(request, perfil_cliente_id):
+    _exigir_funcionario(request)
+    perfil_cliente = get_object_or_404(
+        PerfilCliente.objects.select_related('user'),
+        pk=perfil_cliente_id,
+    )
+    form = MultaAtrasoForm(perfil_cliente, request.POST or None)
+    tem_alugueis_atrasados = form.fields['aluguel'].queryset.exists()
+
+    if request.method == 'POST' and form.is_valid():
+        try:
+            multa = services.registrar_multa(
+                form.cleaned_data['aluguel'],
+                request.user,
+                valor=form.cleaned_data['valor'],
+                dias_atrasos=form.cleaned_data['dias_atrasos'],
+                motivo=form.cleaned_data['motivo'],
+                data_infracao=form.cleaned_data['data_infracao'],
+            )
+        except services.RegraDeNegocio as erro:
+            form.add_error('aluguel', str(erro))
+        else:
+            messages.success(request, f'Multa #{multa.pk} registrada para {perfil_cliente}.')
+            return redirect('clientes')
+
+    return render(request, 'core/nova_multa.html', {
+        'form': form,
+        'perfil_cliente': perfil_cliente,
+        'tem_alugueis_atrasados': tem_alugueis_atrasados,
     })

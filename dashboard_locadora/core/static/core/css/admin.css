@@ -396,6 +396,76 @@ body.login .password-reset-link a {
   font-weight: 600;
 }
 
+.admin-rental-reports {
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-rental-reports-header h2 {
+  margin: 0 0 6px;
+  color: var(--admin-ink);
+  font-size: 18px;
+}
+
+.admin-rental-reports-header p,
+.admin-rental-report-period {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.admin-rental-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.admin-rental-report {
+  padding: 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 11px;
+}
+
+.admin-rental-report h3 {
+  margin: 0 0 5px;
+  color: var(--admin-ink);
+  font-size: 14px;
+}
+
+.admin-rental-report dl {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.admin-rental-report dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.admin-rental-report dt {
+  color: var(--admin-muted);
+}
+
+.admin-rental-report dd {
+  margin: 0;
+  color: var(--admin-ink);
+  font-weight: 700;
+}
+
+.admin-rental-report .button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 @media (max-width: 720px) {
   #header {
     min-height: 68px;
@@ -417,5 +487,9 @@ body.login .password-reset-link a {
 
   body.login #content {
     padding: 24px 20px;
+  }
+
+  .admin-rental-report-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -66,12 +66,23 @@
         <button class="search-button" type="submit">Buscar</button>
       </form>
       <div class="sc"><table class="clients-table">
-        <thead><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th></tr></thead>
+        <thead><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th><th>Ações</th></tr></thead>
         <tbody>
         {% for cliente in clientes %}
-        <tr><td class="customer-cell">{{ cliente.nome }}</td><td>{{ cliente.telefone }}</td><td class="muted-cell">{{ cliente.criado_em|date:"d/m/Y" }}</td></tr>
+        <tr>
+          <td class="customer-cell">{{ cliente.nome }}</td>
+          <td>{{ cliente.telefone }}</td>
+          <td class="muted-cell">{{ cliente.criado_em|date:"d/m/Y" }}</td>
+          <td>
+            {% if cliente.tem_aluguel_atrasado %}
+            <a class="button button-blue client-action-button" href="{% url 'nova-multa-atraso' cliente.id %}">Registrar multa por atraso</a>
+            {% else %}
+            <span class="muted-cell">Sem aluguel atrasado</span>
+            {% endif %}
+          </td>
+        </tr>
         {% empty %}
-        <tr><td colspan="3" class="empty-table">{% if busca %}Nenhum cliente encontrado para essa busca.{% else %}Ainda não há clientes. Use o formulário para adicionar o primeiro.{% endif %}</td></tr>
+        <tr><td colspan="4" class="empty-table">{% if busca %}Nenhum cliente encontrado para essa busca.{% else %}Ainda não há clientes. Use o formulário para adicionar o primeiro.{% endif %}</td></tr>
         {% endfor %}
         </tbody>
       </table></div>

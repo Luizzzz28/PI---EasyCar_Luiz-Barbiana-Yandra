@@ -45,6 +45,16 @@ _VEICULOS = [
     ("audi-a3", "Audi A3", "Sedã premium", "349.00"),
     ("porsche-911", "Porsche 911", "Esportivo", "990.00"),
     ("ford-mustang", "Ford Mustang", "Esportivo", "890.00"),
+    ("dacia-duster", "Dacia Duster", "SUV compacto", "199.00"),
+    ("fiat-pulse", "Fiat Pulse", "SUV compacto", "169.00"),
+    ("fiat-fastback", "Fiat Fastback", "SUV cupê", "199.00"),
+    ("volkswagen-virtus", "Volkswagen Virtus", "Sedã", "179.00"),
+    ("honda-fit", "Honda Fit", "Hatch", "149.00"),
+    ("kia-sportage", "Kia Sportage", "SUV médio", "289.00"),
+    ("volvo-xc60", "Volvo XC60", "SUV premium", "459.00"),
+    ("tesla-model-3", "Tesla Model 3", "Sedã elétrico", "499.00"),
+    ("mazda-3", "Mazda 3", "Sedã", "229.00"),
+    ("subaru-forester", "Subaru Forester", "SUV", "329.00"),
 ]
 
 CARROS_DISPONIVEIS = [

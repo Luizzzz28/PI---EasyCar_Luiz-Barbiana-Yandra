@@ -32,7 +32,7 @@
   <section class="clients-layout">
     <article class="panel client-form-panel">
       <div class="panel-heading"><div><span class="section-kicker">NOVO VEÍCULO</span><h2>Dados do carro</h2></div></div>
-      <form method="post" class="client-form">
+      <form method="post" enctype="multipart/form-data" class="client-form">
         {% csrf_token %}
         {% for field in form %}
         <div class="form-field{% if field.errors %} has-error{% endif %}">

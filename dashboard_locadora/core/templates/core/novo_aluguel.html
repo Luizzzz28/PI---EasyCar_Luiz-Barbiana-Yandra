@@ -26,18 +26,43 @@
 
 <main class="dashboard clients-page">
   <div class="clients-heading">
-    <div><span class="section-kicker">NOVO ALUGUEL</span><h1>Registrar aluguel</h1><p>Escolha um cliente cadastrado, o modelo e a quantidade de diárias.</p></div>
+    <div><span class="section-kicker">NOVO ALUGUEL</span><h1>Registrar aluguel</h1><p>Escolha um cliente, um carro e o período do aluguel.</p></div>
     <a class="button button-blue" href="/carros/">Voltar ao catálogo</a>
   </div>
 
   <section class="clients-layout">
     <article class="panel client-form-panel">
-      {% if carro_selecionado %}
-      <div class="panel-heading"><div><span class="section-kicker">CARRO ESCOLHIDO</span><h2>{{ carro_selecionado.nome }}</h2></div></div>
-      <p class="form-intro">Diária de referência: <strong>R$ {{ carro_selecionado.diaria|floatformat:"2g" }}</strong></p>
-      {% else %}
       <div class="panel-heading"><div><span class="section-kicker">CARRO E CLIENTE</span><h2>Dados do aluguel</h2></div></div>
-      {% endif %}
+
+      <div class="rental-vehicle-preview" aria-live="polite">
+        <img
+          id="rental-car-photo"
+          src="{% if carro_selecionado and carro_selecionado.foto_url %}{{ carro_selecionado.foto_url }}{% elif carro_selecionado %}{% static carro_selecionado.imagem %}{% else %}{% static 'core/img/car-photo-fleet.jpg' %}{% endif %}"
+          alt="{% if carro_selecionado %}Foto do modelo {{ carro_selecionado.nome }}{% endif %}"
+          {% if not carro_selecionado %}hidden{% endif %}
+        >
+        <div>
+          <strong id="rental-car-name">{% if carro_selecionado %}{{ carro_selecionado.nome }}{% else %}Selecione um carro{% endif %}</strong>
+          <span id="rental-car-daily">
+            {% if carro_selecionado and carro_selecionado.diaria is not None %}
+              Diária: R$ {{ carro_selecionado.diaria|floatformat:"2g" }}
+            {% else %}
+              Selecione um veículo para ver a diária.
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div id="rental-car-catalog" hidden>
+        {% for carro in carros_disponiveis %}
+        <span
+          data-car-id="{{ carro.id }}"
+          data-car-name="{{ carro.nome }}"
+          data-daily-price="{% if carro.diaria is not None %}{{ carro.diaria|floatformat:'2u' }}{% endif %}"
+          data-car-image="{% if carro.foto_url %}{{ carro.foto_url }}{% else %}{% static carro.imagem %}{% endif %}"
+        ></span>
+        {% endfor %}
+      </div>
 
       {% if not tem_clientes %}
       <div class="success-message" role="status">Cadastre um cliente antes de registrar um aluguel.</div>
@@ -45,6 +70,18 @@
       {% else %}
       <form method="post" class="client-form">
         {% csrf_token %}
+        <div class="form-field car-search-field">
+          <label for="car-search">Buscar carro</label>
+          <input
+            id="car-search"
+            class="car-search-input"
+            type="search"
+            placeholder="Digite o modelo do carro"
+            autocomplete="off"
+            aria-controls="id_carro"
+          >
+          <p id="car-search-empty" class="car-search-empty" role="status" hidden>Nenhum carro encontrado para essa busca.</p>
+        </div>
         {% for field in form %}
         <div class="form-field{% if field.errors %} has-error{% endif %}">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -53,6 +90,14 @@
           {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
         </div>
         {% endfor %}
+        <section class="rental-calculator" aria-labelledby="rental-total-label">
+          <span class="section-kicker">SIMULAÇÃO DO ALUGUEL</span>
+          <div class="rental-total-row">
+            <span id="rental-total-label">Total estimado</span>
+            <strong id="rental-total" aria-live="polite">R$ 0,00</strong>
+          </div>
+          <p id="rental-calculation-note">Selecione o carro e as datas para calcular o total.</p>
+        </section>
         <button class="button button-blue submit-client" type="submit">Registrar aluguel <span aria-hidden="true">→</span></button>
       </form>
       {% endif %}
@@ -61,5 +106,6 @@
   </section>
   <footer class="footer"><span>© Enterprise Aluguel de carros</span><span>Mobilidade para ir mais longe.</span></footer>
 </main>
+<script src="{% static 'core/js/novo_aluguel.js' %}" defer></script>
 </body>
 </html>
