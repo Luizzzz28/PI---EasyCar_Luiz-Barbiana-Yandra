@@ -41,8 +41,29 @@
   </section>
 
   <div class="cars-section-heading">
-    <div><span class="section-kicker">CONFORTO, ESTILO E LIBERDADE</span><h2>Catálogo de carros</h2></div>
-    <span class="period-pill"><span class="live-dot"></span> {{ quantidade_modelos }} modelos · {{ unidades_demo }} demo · {{ veiculos_reais }} reais</span>
+    <div class="catalog-heading-search">
+      <div><span class="section-kicker">CONFORTO, ESTILO E LIBERDADE</span><h2>Catálogo de carros</h2></div>
+      <form class="catalog-search" method="get" action="{% url 'carros-disponiveis' %}" role="search">
+        <label class="sr-only" for="catalog-car-search">Pesquisar carro por nome</label>
+        <input
+          id="catalog-car-search"
+          type="search"
+          name="q"
+          value="{{ busca }}"
+          placeholder="Digite o nome do carro"
+          autocomplete="off"
+        >
+        <button class="button button-blue" type="submit">Pesquisar</button>
+        {% if busca %}<a class="search-clear" href="{% url 'carros-disponiveis' %}">Limpar</a>{% endif %}
+      </form>
+    </div>
+    <span class="period-pill"><span class="live-dot"></span>
+      {% if busca %}
+        {% if quantidade_resultados == 1 %}1 resultado{% else %}{{ quantidade_resultados }} resultados{% endif %}
+      {% else %}
+        {{ quantidade_modelos }} modelos · {{ unidades_demo }} demo · {{ veiculos_reais }} reais
+      {% endif %}
+    </span>
     {% if is_funcionario %}<a class="button button-blue" href="/carros/novo/">+ Cadastrar veículo</a>{% endif %}
   </div>
   <p class="catalog-notice">As unidades marcadas como demonstração usam dados fictícios e servem para testar o fluxo de aluguel. Elas não representam veículos reais.</p>
@@ -51,7 +72,7 @@
     {% for carro in carros %}
     <article class="vehicle-card">
       <div class="vehicle-photo-wrap">
-        <img class="vehicle-photo" src="{% static carro.imagem %}" alt="Foto do modelo {{ carro.nome }}" loading="lazy" width="760">
+        <img class="vehicle-photo" src="{% if carro.foto_url %}{{ carro.foto_url }}{% else %}{% static carro.imagem %}{% endif %}" alt="Foto do modelo {{ carro.nome }}" loading="lazy" width="760">
         <span class="availability-badge{% if carro.eh_demonstracao or not carro.eh_frota %} demo{% endif %}"><span></span> {{ carro.status }}</span>
         {% if carro.categoria %}<span class="vehicle-category">{{ carro.categoria }}</span>{% endif %}
       </div>
@@ -75,7 +96,11 @@
       </div>
     </article>
     {% empty %}
+    {% if busca %}
+    <p class="empty-note">Nenhum carro encontrado para “{{ busca }}”. <a href="{% url 'carros-disponiveis' %}">Limpar pesquisa</a></p>
+    {% else %}
     <p class="empty-note">Ainda não há veículos cadastrados na frota.</p>
+    {% endif %}
     {% endfor %}
   </section>
 

@@ -230,3 +230,31 @@ select:focus,input:focus{border-color:#82a2f3;box-shadow:0 0 0 3px rgba(50,104,2
 @media (max-width:850px){.rates-content-grid{grid-template-columns:1fr}.rates-hero-icon{right:7%;width:90px;height:90px}}
 @media (max-width:650px){.rates-hero{min-height:205px;padding:26px 22px}.rates-hero-copy{max-width:calc(100% - 25px)}.rates-hero-copy h1{font-size:25px}.rates-hero-copy p{max-width:340px;font-size:11px}.rates-hero-icon{right:5%;top:auto;bottom:-18px;width:80px;height:80px;transform:none;opacity:.65}.rates-content-grid{gap:12px;margin-top:12px}.rates-table-panel,.late-calculator,.car-rates-panel{padding:16px}.rates-table-panel .panel-heading,.late-calculator .panel-heading,.car-rates-panel .panel-heading{gap:8px}.rates-table-panel .panel-heading h2,.late-calculator .panel-heading h2,.car-rates-panel .panel-heading h2{font-size:14px}.rules-table{min-width:390px}.car-rates-panel{margin-top:12px}.calculator-fields{grid-template-columns:minmax(0,1fr) minmax(90px,.7fr)}}
 @media (max-width:370px){.rates-hero-copy h1{font-size:22px}.rates-hero-copy{max-width:100%}.rates-hero-icon{opacity:.35}.calculator-fields{grid-template-columns:1fr}.result-value{font-size:24px}}
+.rental-vehicle-preview{display:flex;align-items:center;gap:14px;margin:12px 0 18px;padding:12px;border:1px solid #e9edf3;border-radius:11px;background:#f8faff}
+.rental-vehicle-preview img{width:142px;height:92px;flex:0 0 142px;border-radius:8px;object-fit:cover}
+.rental-vehicle-preview div{display:grid;gap:5px}
+.rental-vehicle-preview strong{color:#2c3c56;font-size:13px}
+.rental-vehicle-preview span{color:#7d899d;font-size:11px}
+.rental-calculator{padding:14px;border:1px solid #dfe9ff;border-radius:10px;background:#f3f6ff}
+.rental-total-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;color:#657795;font-size:12px;font-weight:700}
+.rental-total-row strong{color:#315fcb;font-size:22px;font-variant-numeric:tabular-nums}
+.rental-calculator p{margin:5px 0 0;color:#7b8ba6;font-size:10px}
+.form-field input[readonly]{background:#f7f9fc;color:#526580}
+@media (prefers-color-scheme:dark){.rental-vehicle-preview{background:#202d41;border-color:#344258}.rental-vehicle-preview strong{color:#e0e8f4}.rental-vehicle-preview span{color:#aab7ca}.rental-calculator{background:#202e47;border-color:#304467}.rental-total-row{color:#bdcae0}.rental-total-row strong{color:#a8c1ff}.rental-calculator p{color:#bdcae0}.form-field input[readonly]{background:#202d41;color:#bdc9db}}
+@media (max-width:650px){.rental-vehicle-preview img{width:112px;height:78px;flex-basis:112px}}
+.car-search-empty{margin:0;padding:8px 0;background:transparent;color:#8995a8;font-size:10px}
+@media (prefers-color-scheme:dark){.car-search-empty{color:#aab7ca}}
+.cars-section-heading{gap:16px;flex-wrap:wrap}
+.catalog-heading-search{display:flex;align-items:flex-end;gap:16px;flex:1;min-width:0}
+.catalog-heading-search>div{flex:0 0 auto}
+.catalog-search{display:flex;align-items:center;gap:8px;flex:1;min-width:250px;max-width:390px;margin:0}
+.catalog-search input{flex:1;min-width:0;height:40px;padding:0 12px;font-size:12px}
+.catalog-search .button{justify-content:center;min-height:40px;flex:0 0 auto}
+.search-clear{color:#718097;font-size:11px;font-weight:700}
+.search-clear:hover{color:var(--blue)}
+.empty-note a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:1000px){.catalog-heading-search{flex-basis:100%}.catalog-search{max-width:none}}
+@media (max-width:650px){.catalog-heading-search{align-items:flex-start;flex-wrap:wrap}.catalog-heading-search>div{width:100%}.catalog-search{min-width:0;max-width:none}}
+@media (prefers-color-scheme:dark){.search-clear{color:#bdc9db}}
+.clients-table{min-width:660px}
+.client-action-button{padding:7px 10px;font-size:10px;white-space:nowrap}

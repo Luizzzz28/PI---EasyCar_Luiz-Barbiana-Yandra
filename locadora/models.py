@@ -39,6 +39,7 @@ class Carro(models.Model):
     placa = models.CharField(max_length=7, unique=True)
     chassi = models.CharField('número do chassi', max_length=17, unique=True, null=True, blank=True)
     ano = models.PositiveSmallIntegerField()
+    foto = models.ImageField('foto do veículo', upload_to='carros/', null=True, blank=True)
     diaria = models.DecimalField(
         'valor da diária', max_digits=10, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal('0.01'))],

@@ -1,0 +1,45 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+  <section class="admin-rental-reports" aria-labelledby="admin-rental-reports-title">
+    <header class="admin-rental-reports-header">
+      <div>
+        <h2 id="admin-rental-reports-title">Relatórios automáticos de aluguéis</h2>
+        <p>Os valores são atualizados automaticamente conforme os aluguéis são registrados.</p>
+      </div>
+    </header>
+    <div class="admin-rental-report-grid">
+      <article class="admin-rental-report">
+        <h3>Semana atual</h3>
+        <p class="admin-rental-report-period">
+          {{ weekly_report_summary.inicio|date:"d/m/Y" }} a {{ weekly_report_summary.fim|date:"d/m/Y" }}
+        </p>
+        <dl>
+          <div><dt>Aluguéis registrados</dt><dd>{{ weekly_report_summary.quantidade }}</dd></div>
+          <div><dt>Valor total</dt><dd>R$ {{ weekly_report_summary.total|floatformat:2 }}</dd></div>
+        </dl>
+        <a class="button" href="{% url 'admin:locadora_aluguel_report_weekly' %}">Baixar relatório semanal (CSV)</a>
+      </article>
+      <article class="admin-rental-report">
+        <h3>Mês atual</h3>
+        <p class="admin-rental-report-period">
+          {{ monthly_report_summary.inicio|date:"d/m/Y" }} a {{ monthly_report_summary.fim|date:"d/m/Y" }}
+        </p>
+        <dl>
+          <div><dt>Aluguéis registrados</dt><dd>{{ monthly_report_summary.quantidade }}</dd></div>
+          <div><dt>Valor total</dt><dd>R$ {{ monthly_report_summary.total|floatformat:2 }}</dd></div>
+        </dl>
+        <a class="button" href="{% url 'admin:locadora_aluguel_report_monthly' %}">Baixar relatório mensal (CSV)</a>
+      </article>
+    </div>
+  </section>
+  {{ block.super }}
+{% endblock %}
+
+{% block object-tools-items %}
+  {% if perms.locadora.view_aluguel or perms.locadora.change_aluguel %}
+    <li><a href="{% url 'admin:locadora_aluguel_report_weekly' %}">Baixar relatório semanal (CSV)</a></li>
+    <li><a href="{% url 'admin:locadora_aluguel_report_monthly' %}">Baixar relatório mensal (CSV)</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

@@ -6,3 +6,4 @@ python-dotenv==1.2.4
 psycopg[binary]==3.3.8      # driver PostgreSQL (produção)
 gunicorn==26.2.0            # servidor WSGI de produção
 whitenoise==6.12.0          # serve /static (admin, Swagger) sem nginx
+Pillow==12.0.0              # valida e processa fotos de veículos

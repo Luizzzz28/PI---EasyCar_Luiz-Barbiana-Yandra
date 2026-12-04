@@ -27,13 +27,17 @@ docker compose up --build          # API + PostgreSQL, igual à produção
 O dashboard e a API usam o mesmo projeto Django, os modelos de [`locadora/models.py`](./locadora/models.py) e o mesmo banco configurado em `config/settings.py`. As páginas reaproveitam os templates e arquivos estáticos em `dashboard_locadora/core/`, mas não usam mais o banco isolado daquela pasta.
 
 - Painel da equipe: `/` (login de funcionário)
-- Frota: `/carros/` (dados consultados no banco principal)
+- Frota: `/carros/` (dados consultados no banco principal, com pesquisa por nome do carro)
 - Cadastro de veículo: `/carros/novo/` (funcionários; inclui chassi, placa, ano e diária)
-- Clientes: `/clientes/` (funcionários; cria usuário e perfil com CNH, telefone e endereço)
-- Novo aluguel: `/alugueis/novo/` (registra pela camada de serviços da API e atualiza o status do carro)
+- Clientes: `/clientes/` (funcionários; cria usuário e perfil e permite registrar multas de aluguéis atrasados)
+- Novo aluguel: `/alugueis/novo/` (permite buscar carros, exibe a foto e calcula o total pela diária e pelo período; registra pela camada de serviços da API)
 - Taxas: `/taxas-atraso/`
 - API e documentação: `/api/` e `/api/docs/`
-- Administração: `/admin/`
+- Administração: `/admin/` (cada aluguel salvo aparece na lista administrativa; a lista de aluguéis exibe resumos semanais e mensais atualizados automaticamente e permite baixar os relatórios detalhados em CSV)
+
+O catálogo inclui 30 modelos de demonstração com fotos de veículos reais. As imagens com licença Creative Commons exibem atribuição e licença no catálogo.
+
+O cadastro de veículos aceita fotos JPEG, PNG ou WEBP de até 5 MB. Os arquivos ficam em `MEDIA_ROOT` (por padrão, `media/`); em produção, configure esse caminho para um armazenamento persistente.
 
 Para executar no Windows, na raiz deste repositório:
 
